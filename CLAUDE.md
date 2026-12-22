@@ -87,6 +87,8 @@ Conventional Commits und "keine AI-Attribution" sind per Hook erzwungen
 
 Gilt fuer alle, die Frontend-Module bauen (Haupt-Team + delegierte Mitarbeit). Pro Phase IMMER dieselbe Schleife: bauen → i18n ×4 (`{var}`, nie `{{var}}`; Plural als ICU `{count, plural, …}`, nie `_one`/`_other`) → Demo-Handler falls noetig → **gescopter Typecheck** (nur geaenderte Dateien, nie Full-tsc als Gate) → **Playwright-Screenshot-QA + die Screenshots wirklich ansehen** (Raw-Keys/Emojis/Layout/leere Zustaende) → iterieren bis gruen → ein Commit + Push. „Kompiliert ja" oder „Script lief gruen" allein reicht NICHT — die Bilder muessen angeschaut werden.
 
+**Browser-QA:** Gegen den lokalen Dev-Server sind die Playwright-Skripte `desktop/scripts/qa-*.mjs` meist schneller als `/browser-task`. Erst dort nachsehen, bevor ein Browser ferngesteuert wird.
+
 **Exakter Prozess + kopierbare Vorlagen:** `.planning/nico-block/WORKFLOW.md`. Delegations-Paket (Runbook, Repo-Map, Pilot-Specs): `.planning/nico-block/`.
 
 ## Knowledge-Vault (.knowledge/)
