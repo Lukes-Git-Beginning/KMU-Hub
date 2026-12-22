@@ -2460,6 +2460,32 @@ units:
       - Mutationsprobe dokumentiert
       - go test -count=1 des Pakets grün, DATABASE_URL gesetzt, 0 Skips
 
+  - id: fix-rapporte-stats-own-scope
+    phase: 4
+    service: rapporte
+    model: opus
+    deps: []
+    status: todo
+    target: '`GET /rapporte/stats` zählt bei `rapporte:report:read=own` nur die eigenen Rapporte'
+    coverage_start: n.a. (Bugfix)
+    scope: >
+      AGGREGAT OHNE SCOPE, gefunden in `scan-own-scope-sibling-routes` (Lauf 18, Iteration 43). Liste und Freigabe-
+      Queue narrowen auf den Autor (`route_rapporte.go:278,966`), `HandleGetReportStats` (`:928-948`) fragt
+      `GetReportStats` nur mit `tenant_id`; `GetReportStatsRequest` hat kein Autor-Feld. Ein member sieht so die
+      Gesamtzahlen je Status aller Rapporte des Tenants, die ihm die Liste verweigert, und die Kacheln passen nicht zur
+      Liste. Keine Zeilendaten, deshalb hinten. Fix: optionales `author_id` im Request, Repo-Query filtert, Gateway
+      setzt es über `ownerFilterForScope(w, r, "rapporte:report", "read")`.
+    sources:
+      - backend/internal/gateway/route_rapporte.go
+      - backend/proto/rapporte/v1/
+      - backend/internal/server/rapporte_grpc.go
+      - backend/internal/rapporte/postgres_repository.go
+    notes: Proto ändern UND regenerieren. Desktop-Aufrufer der Stats greppen (`api/types.ts:12215` kennt die Route).
+    done_when:
+      - 'DB-Test: Stats mit author_id zählen nur dessen Rapporte'
+      - 'Router-Test mit member-Token: author_id gesetzt; manager-Token: nicht gesetzt'
+      - Mutationsprobe belegt
+
   - id: cov-inbox-team
     phase: 4
     service: inbox
@@ -2557,32 +2583,6 @@ units:
       `*string` als NULL oder als `''` schreibt, und das im Test festhalten.
     done_when:
       - 'Test: Update mit `description: ""` leert die Beschreibung, ohne Feld bleibt sie'
-      - Mutationsprobe belegt
-
-  - id: fix-rapporte-stats-own-scope
-    phase: 4
-    service: rapporte
-    model: opus
-    deps: []
-    status: todo
-    target: '`GET /rapporte/stats` zählt bei `rapporte:report:read=own` nur die eigenen Rapporte'
-    coverage_start: n.a. (Bugfix)
-    scope: >
-      AGGREGAT OHNE SCOPE, gefunden in `scan-own-scope-sibling-routes` (Lauf 18, Iteration 43). Liste und Freigabe-
-      Queue narrowen auf den Autor (`route_rapporte.go:278,966`), `HandleGetReportStats` (`:928-948`) fragt
-      `GetReportStats` nur mit `tenant_id`; `GetReportStatsRequest` hat kein Autor-Feld. Ein member sieht so die
-      Gesamtzahlen je Status aller Rapporte des Tenants, die ihm die Liste verweigert, und die Kacheln passen nicht zur
-      Liste. Keine Zeilendaten, deshalb hinten. Fix: optionales `author_id` im Request, Repo-Query filtert, Gateway
-      setzt es über `ownerFilterForScope(w, r, "rapporte:report", "read")`.
-    sources:
-      - backend/internal/gateway/route_rapporte.go
-      - backend/proto/rapporte/v1/
-      - backend/internal/server/rapporte_grpc.go
-      - backend/internal/rapporte/postgres_repository.go
-    notes: Proto ändern UND regenerieren. Desktop-Aufrufer der Stats greppen (`api/types.ts:12215` kennt die Route).
-    done_when:
-      - 'DB-Test: Stats mit author_id zählen nur dessen Rapporte'
-      - 'Router-Test mit member-Token: author_id gesetzt; manager-Token: nicht gesetzt'
       - Mutationsprobe belegt
 
   - id: fix-schichten-compliance-own-scope
