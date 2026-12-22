@@ -1035,3 +1035,11 @@ Je Unit steht die Entscheidung im Feld `decision` von `BACKLOG.yml`. Kurzfassung
 - neue-units: keine
 - desktop-aufrufer: `GET /api/v1/rapporte/stats` -> `api/rapporte-client.ts:154` / `useReportStats` -> `RapportePage.tsx:132,259` -> passt (Antwortform unverändert; die Seite nutzt die Serverzahlen nur ohne own-Scope)
 - offen: `RapportePage.tsx:253-261` umgeht das alte Leck mit `!scopedOwn`; der Workaround ist jetzt überflüssig, aber unschädlich. `TestRapporteMemberFlow` hielt "stats are tenant-wide" als IST fest und prüft jetzt das Gegenteil (Autor 1, zweiter member 0, manager >= 1). `desktop/.../api/types.ts` ist nicht regeneriert (Desktop gesperrt); betroffen ist nur ein Kommentar.
+
+## Bilanz Lauf (2026-12-22 15:51)
+- iterationen: 1 im Bereich 83-83, davon 1 done, 0 blocked, 0 ohne auswertbare Kopfzeile
+- units nach praefix: fix 1
+- commits nach typ: fix 1 (1 seit 17d4e19e)
+- coverage-delta: keine Aenderungen erkannt
+- offen mit entscheidungsbedarf: 0 von 1 nicht-leeren offen:-Zeilen (Treffer auf "Luke"/"Entscheidung")
+- minuten je iteration: 9,0 (9 gesamt)
