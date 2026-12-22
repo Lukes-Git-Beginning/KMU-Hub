@@ -222,10 +222,10 @@ func (m *mockRepository) AtomicRejectReport(_ context.Context, tenantID, reportI
 	return true, nil
 }
 
-func (m *mockRepository) GetReportStatsCounts(_ context.Context, tenantID uuid.UUID) (map[string]int, error) {
+func (m *mockRepository) GetReportStatsCounts(_ context.Context, tenantID uuid.UUID, authorID *uuid.UUID) (map[string]int, error) {
 	counts := make(map[string]int)
 	for _, rep := range m.reports {
-		if rep.TenantID != tenantID || rep.DeletedAt != nil {
+		if rep.TenantID != tenantID || rep.DeletedAt != nil || (authorID != nil && rep.AuthorID != *authorID) {
 			continue
 		}
 		counts[string(rep.Status)]++
@@ -846,7 +846,7 @@ func TestService_GetReportStats_GroupByQuery(t *testing.T) {
 	addReport(repo, tenantID, "App", StatusApproved)
 	addReport(repo, tenantID, "Rej", StatusRejected)
 
-	stats, err := svc.GetReportStats(context.Background(), tenantID)
+	stats, err := svc.GetReportStats(context.Background(), tenantID, nil)
 	require.NoError(t, err)
 	assert.Equal(t, 7, stats.TotalReports)
 	assert.Equal(t, 3, stats.DraftCount)
@@ -929,7 +929,7 @@ func TestService_GetReportStats_Success(t *testing.T) {
 	addReport(repo, tenantID, "Approved1", StatusApproved)
 	addReport(repo, tenantID, "Rejected1", StatusRejected)
 
-	stats, err := svc.GetReportStats(context.Background(), tenantID)
+	stats, err := svc.GetReportStats(context.Background(), tenantID, nil)
 
 	require.NoError(t, err)
 	assert.Equal(t, 5, stats.TotalReports)

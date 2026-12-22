@@ -35,6 +35,7 @@ type rapporteScopeStub struct {
 	uploadedBy string
 	authorID   string
 	reviewers  map[string]string
+	statsReq   *rapportev1.GetReportStatsRequest
 }
 
 func (s *rapporteScopeStub) record(rpc string, restricted bool) {
@@ -51,6 +52,12 @@ func (s *rapporteScopeStub) CreateReport(_ context.Context, r *rapportev1.Create
 	s.authorID = r.GetAuthorId()
 	s.mu.Unlock()
 	return &rapportev1.ReportResponse{}, nil
+}
+func (s *rapporteScopeStub) GetReportStats(_ context.Context, r *rapportev1.GetReportStatsRequest) (*rapportev1.ReportStatsResponse, error) {
+	s.mu.Lock()
+	s.statsReq = r
+	s.mu.Unlock()
+	return &rapportev1.ReportStatsResponse{}, nil
 }
 func (s *rapporteScopeStub) GetReport(_ context.Context, r *rapportev1.GetReportRequest) (*rapportev1.ReportResponse, error) {
 	s.record("GetReport", r.GetRestrictToAuthor())
@@ -235,6 +242,39 @@ func TestRapporteRoutes_MemberFillsAndSubmitsOwnReport(t *testing.T) {
 		assert.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
 		assert.Equal(t, callerID, stub.authorID)
 	})
+}
+
+// The status counts follow the scope of rapporte:report:read like the list does: a member
+// gets the counts of their own reports, a manager those of the tenant. A client-chosen
+// author_id is ignored either way.
+func TestRapporteRoutes_StatsFollowTheReadScope(t *testing.T) {
+	callerID := uuid.NewString()
+	for _, c := range []struct {
+		name, scope string
+		wantAuthor  *string
+	}{
+		{"member at own scope", auth.ScopeOwn, &callerID},
+		{"manager at all scope", auth.ScopeAll, nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			stub := &rapporteScopeStub{}
+			routes := newRapporteRoutes(registryFor(t, "rapporte", func(s *grpc.Server) { rapportev1.RegisterRapporteServiceServer(s, stub) }))
+			router := chi.NewRouter()
+			routes.RegisterRoutes(router, guardTestAuth)
+
+			req := httptest.NewRequest("GET", "/api/v1/rapporte/stats?author_id="+uuid.NewString(), nil)
+			req = withScopes(withPermissions(withAuth(req, callerID, testTenantID), "rapporte:report:read"),
+				map[string]string{"rapporte:report:read": c.scope})
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			stub.mu.Lock()
+			defer stub.mu.Unlock()
+			require.NotNil(t, stub.statsReq)
+			assert.Equal(t, c.wantAuthor, stub.statsReq.AuthorId)
+		})
+	}
 }
 
 // The freigeber on an approval is the authenticated caller. The desktop still sends

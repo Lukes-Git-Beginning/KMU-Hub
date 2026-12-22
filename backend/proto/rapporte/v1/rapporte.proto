@@ -394,6 +394,9 @@ message DeleteAttachmentResponse {}
 
 message GetReportStatsRequest {
   string tenant_id = 1;
+  // Set by the gateway when the caller's rapporte:report:read grant is scoped
+  // to "own": the counts then cover only their own reports, like the list.
+  optional string author_id = 2;
 }
 
 message ReportStatsResponse {

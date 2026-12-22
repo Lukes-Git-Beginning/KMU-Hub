@@ -24,7 +24,8 @@ import (
 //     any manager of the tenant can review any submitted report;
 //   - template:write is admin only, a member only reads templates. The desktop has no template
 //     caller, so "fill from a template" is the member reading the template and posting its lines;
-//   - stats are tenant-wide counts for every reader (no own-scope narrowing).
+//   - stats follow the scope of report:read like the list: own counts for a member, tenant-wide
+//     counts for a manager.
 func TestRapporteMemberFlow(t *testing.T) {
 	base := gatewayURL()
 	waitForHealth(t, base)
@@ -96,6 +97,17 @@ func TestRapporteMemberFlow(t *testing.T) {
 			t.Fatalf("expected a draft report in {report}, got %s", string(body))
 		}
 		return id
+	}
+
+	statsTotal := func(t *testing.T, token string) float64 {
+		t.Helper()
+		resp, body := getJSON(t, rap+"/stats", token)
+		requireStatus(t, resp, body, http.StatusOK)
+		var out struct {
+			Total float64 `json:"total_reports"`
+		}
+		decodeBody(t, body, &out)
+		return out.Total
 	}
 
 	var templateID, reportA, reportB, lineID string
@@ -203,8 +215,16 @@ func TestRapporteMemberFlow(t *testing.T) {
 			t.Fatalf("expected a PDF body for the own report, got %d bytes", len(body))
 		}
 
-		resp, body = getJSON(t, rap+"/stats", memberAToken)
-		requireStatus(t, resp, body, http.StatusOK)
+		// Both members are fresh users, so their counts are exact.
+		if got := statsTotal(t, memberAToken); got != 1 {
+			t.Fatalf("member A wrote one report, stats count %v", got)
+		}
+		if got := statsTotal(t, memberBToken); got != 0 {
+			t.Fatalf("member B wrote nothing, stats count %v foreign reports", got)
+		}
+		if got := statsTotal(t, managerToken); got < 1 {
+			t.Fatalf("the manager's stats are tenant-wide and must include member A's report, got %v", got)
+		}
 	})
 
 	t.Run("member B: sees and touches nothing of member A", func(t *testing.T) {

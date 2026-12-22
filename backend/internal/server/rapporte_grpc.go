@@ -530,7 +530,16 @@ func (s *RapporteGRPCServer) GetReportStats(ctx context.Context, req *rapportev1
 		return nil, status.Errorf(codes.Unauthenticated, "missing tenant: %v", err)
 	}
 
-	stats, err := s.svc.GetReportStats(ctx, tenantID)
+	var authorID *uuid.UUID
+	if req.AuthorId != nil {
+		aid, parseErr := uuid.Parse(*req.AuthorId)
+		if parseErr != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid author_id: %v", parseErr)
+		}
+		authorID = &aid
+	}
+
+	stats, err := s.svc.GetReportStats(ctx, tenantID, authorID)
 	if err != nil {
 		return nil, mapRapporteError(err)
 	}

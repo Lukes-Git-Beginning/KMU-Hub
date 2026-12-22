@@ -38,7 +38,8 @@ type Repository interface {
 
 	// GetReportStatsCounts returns a map of status → count using a GROUP BY query.
 	// More efficient than fetching all rows for stats aggregation.
-	GetReportStatsCounts(ctx context.Context, tenantID uuid.UUID) (map[string]int, error)
+	// A non-nil authorID counts only that author's reports.
+	GetReportStatsCounts(ctx context.Context, tenantID uuid.UUID, authorID *uuid.UUID) (map[string]int, error)
 
 	// Lines
 	CreateLine(ctx context.Context, line *ReportLine) error

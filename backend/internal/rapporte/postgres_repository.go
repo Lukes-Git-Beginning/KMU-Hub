@@ -436,11 +436,14 @@ func (r *PostgresRepository) AtomicRejectReport(ctx context.Context, tenantID, r
 	return ct.RowsAffected() > 0, nil
 }
 
-// GetReportStatsCounts returns a map of status → count via GROUP BY.
-func (r *PostgresRepository) GetReportStatsCounts(ctx context.Context, tenantID uuid.UUID) (map[string]int, error) {
-	rows, err := r.pool.Query(ctx,
-		`SELECT status, COUNT(*) FROM work_reports WHERE tenant_id=$1 AND deleted_at IS NULL GROUP BY status`,
-		tenantID,
+// GetReportStatsCounts returns a map of status → count via GROUP BY, limited to
+// one author when authorID is set.
+func (r *PostgresRepository) GetReportStatsCounts(ctx context.Context, tenantID uuid.UUID, authorID *uuid.UUID) (map[string]int, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT status, COUNT(*) FROM work_reports
+		WHERE tenant_id=$1 AND deleted_at IS NULL AND ($2::uuid IS NULL OR author_id=$2)
+		GROUP BY status`,
+		tenantID, authorID,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("get report stats counts: %w", err)

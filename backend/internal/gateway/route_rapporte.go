@@ -937,8 +937,15 @@ func (rr *RapporteRoutes) HandleGetReportStats(w http.ResponseWriter, r *http.Re
 		return
 	}
 
+	// Same key as the report list, so the counts must describe the same set.
+	ownerID, ok := ownerFilterForScope(w, r, "rapporte:report", "read")
+	if !ok {
+		return
+	}
+
 	resp, err := client.GetReportStats(r.Context(), &rapportev1.GetReportStatsRequest{
 		TenantId: tenantID.String(),
+		AuthorId: ownerID,
 	})
 	if err != nil {
 		respondGRPCError(w, err)

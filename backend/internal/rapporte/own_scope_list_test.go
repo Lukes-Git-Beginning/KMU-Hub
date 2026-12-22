@@ -90,4 +90,20 @@ func TestListReports_OwnScopeNarrowsRowsAndTotal(t *testing.T) {
 	if allTotal != 2 || len(all) != 2 {
 		t.Fatalf("unscoped approval queue: got %d rows / total %d, want 2 / 2", len(all), allTotal)
 	}
+
+	// The status tiles describe the same set as the list next to them.
+	ownStats, err := svc.GetReportStats(ctx, tenant, &me)
+	if err != nil {
+		t.Fatalf("GetReportStats (own scope): %v", err)
+	}
+	if want := (ReportStats{TotalReports: 2, DraftCount: 1, SubmittedCount: 1}); *ownStats != want {
+		t.Fatalf("own-scoped stats: got %+v, want %+v", *ownStats, want)
+	}
+	allStats, err := svc.GetReportStats(ctx, tenant, nil)
+	if err != nil {
+		t.Fatalf("GetReportStats (unscoped): %v", err)
+	}
+	if want := (ReportStats{TotalReports: 3, DraftCount: 1, SubmittedCount: 2}); *allStats != want {
+		t.Fatalf("unscoped stats: got %+v, want %+v", *allStats, want)
+	}
 }

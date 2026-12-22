@@ -2619,8 +2619,11 @@ func (*DeleteAttachmentResponse) Descriptor() ([]byte, []int) {
 }
 
 type GetReportStatsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	TenantId      string                 `protobuf:"bytes,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	TenantId string                 `protobuf:"bytes,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	// Set by the gateway when the caller's rapporte:report:read grant is scoped
+	// to "own": the counts then cover only their own reports, like the list.
+	AuthorId      *string `protobuf:"bytes,2,opt,name=author_id,json=authorId,proto3,oneof" json:"author_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2658,6 +2661,13 @@ func (*GetReportStatsRequest) Descriptor() ([]byte, []int) {
 func (x *GetReportStatsRequest) GetTenantId() string {
 	if x != nil {
 		return x.TenantId
+	}
+	return ""
+}
+
+func (x *GetReportStatsRequest) GetAuthorId() string {
+	if x != nil && x.AuthorId != nil {
+		return *x.AuthorId
 	}
 	return ""
 }
@@ -5089,9 +5099,12 @@ const file_proto_rapporte_v1_rapporte_proto_rawDesc = "" +
 	"\ttenant_id\x18\x01 \x01(\tR\btenantId\x12#\n" +
 	"\rattachment_id\x18\x02 \x01(\tR\fattachmentId\x12,\n" +
 	"\x12restrict_to_author\x18\x03 \x01(\bR\x10restrictToAuthor\"\x1a\n" +
-	"\x18DeleteAttachmentResponse\"4\n" +
+	"\x18DeleteAttachmentResponse\"d\n" +
 	"\x15GetReportStatsRequest\x12\x1b\n" +
-	"\ttenant_id\x18\x01 \x01(\tR\btenantId\"\xd2\x01\n" +
+	"\ttenant_id\x18\x01 \x01(\tR\btenantId\x12 \n" +
+	"\tauthor_id\x18\x02 \x01(\tH\x00R\bauthorId\x88\x01\x01B\f\n" +
+	"\n" +
+	"_author_id\"\xd2\x01\n" +
 	"\x13ReportStatsResponse\x12#\n" +
 	"\rtotal_reports\x18\x01 \x01(\x05R\ftotalReports\x12\x1f\n" +
 	"\vdraft_count\x18\x02 \x01(\x05R\n" +
@@ -5482,6 +5495,7 @@ func file_proto_rapporte_v1_rapporte_proto_init() {
 	file_proto_rapporte_v1_rapporte_proto_msgTypes[19].OneofWrappers = []any{}
 	file_proto_rapporte_v1_rapporte_proto_msgTypes[25].OneofWrappers = []any{}
 	file_proto_rapporte_v1_rapporte_proto_msgTypes[26].OneofWrappers = []any{}
+	file_proto_rapporte_v1_rapporte_proto_msgTypes[31].OneofWrappers = []any{}
 	file_proto_rapporte_v1_rapporte_proto_msgTypes[33].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

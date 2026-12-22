@@ -22839,7 +22839,10 @@ paths:
 
   /api/v1/rapporte/stats:
     get:
-      summary: Get report statistics for the tenant
+      summary: Get report statistics
+      description: >-
+        Counts per status. Callers whose rapporte:report:read grant is scoped to "own" get the
+        counts of their own reports, everyone else those of the tenant.
       tags: [rapporte]
       operationId: getRapporteReportStats
       security: [{ bearerAuth: [] }]

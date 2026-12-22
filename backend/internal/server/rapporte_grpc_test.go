@@ -210,7 +210,7 @@ func (r *stubRapporteRepo) SaveSignature(_ context.Context, tenantID, reportID u
 	return &cp, nil
 }
 
-func (r *stubRapporteRepo) GetReportStatsCounts(_ context.Context, tenantID uuid.UUID) (map[string]int, error) {
+func (r *stubRapporteRepo) GetReportStatsCounts(_ context.Context, tenantID uuid.UUID, authorID *uuid.UUID) (map[string]int, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.err != nil {
@@ -218,7 +218,7 @@ func (r *stubRapporteRepo) GetReportStatsCounts(_ context.Context, tenantID uuid
 	}
 	counts := make(map[string]int)
 	for _, rep := range r.reports {
-		if rep.TenantID != tenantID {
+		if rep.TenantID != tenantID || (authorID != nil && rep.AuthorID != *authorID) {
 			continue
 		}
 		counts[string(rep.Status)]++
@@ -1251,6 +1251,29 @@ func TestRapporteStatsAndExportHandlers(t *testing.T) {
 		require.Equal(t, int32(2), resp.TotalReports)
 		require.Equal(t, int32(1), resp.DraftCount)
 		require.Equal(t, int32(1), resp.SubmittedCount)
+	})
+
+	t.Run("GetReportStats invalid author_id is refused, not widened", func(t *testing.T) {
+		s := newRapporteTestServer(newStubRapporteRepo())
+		bad := "bad"
+		_, err := s.GetReportStats(rapporteCtxWithTenant(tenantID), &rapportev1.GetReportStatsRequest{AuthorId: &bad})
+		requireGRPCCode(t, err, codes.InvalidArgument)
+	})
+
+	t.Run("GetReportStats with author_id counts only that author", func(t *testing.T) {
+		repo := newStubRapporteRepo()
+		mine := newDraftReport(tenantID)
+		mine.AuthorID = uuid.New()
+		other := newDraftReport(tenantID)
+		other.AuthorID = uuid.New()
+		repo.seedReport(mine)
+		repo.seedReport(other)
+		s := newRapporteTestServer(repo)
+		author := mine.AuthorID.String()
+		resp, err := s.GetReportStats(rapporteCtxWithTenant(tenantID), &rapportev1.GetReportStatsRequest{AuthorId: &author})
+		requireGRPCOK(t, err)
+		require.Equal(t, int32(1), resp.TotalReports)
+		require.Equal(t, int32(1), resp.DraftCount)
 	})
 
 	t.Run("ListPendingApprovals invalid author_id", func(t *testing.T) {

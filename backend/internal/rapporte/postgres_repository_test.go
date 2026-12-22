@@ -248,7 +248,7 @@ func TestGetReportStatsCounts_GroupsByStatus(t *testing.T) {
 		t.Fatalf("SoftDeleteReport: %v", err)
 	}
 
-	counts, err := repo.GetReportStatsCounts(ctx, tenantID)
+	counts, err := repo.GetReportStatsCounts(ctx, tenantID, nil)
 	if err != nil {
 		t.Fatalf("GetReportStatsCounts: %v", err)
 	}

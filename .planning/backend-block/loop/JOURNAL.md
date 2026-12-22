@@ -1024,3 +1024,14 @@ Je Unit steht die Entscheidung im Feld `decision` von `BACKLOG.yml`. Kurzfassung
 - coverage-delta: internal/biz/creditnote 51,6 -> 83,1 · internal/email/systemmail 72,2 -> 98,1 · internal/middleware 73,9 -> 94,9 · (12 weitere)
 - offen mit entscheidungsbedarf: 15 von 81 nicht-leeren offen:-Zeilen (Treffer auf "Luke"/"Entscheidung")
 - minuten je iteration: 7,2 (587 gesamt)
+
+## Iteration 83 — fix-rapporte-stats-own-scope — done — 2026-12-22 15:41
+- commit: siehe Commit `fix(rapporte): narrow report stats to the caller's own reports at own scope` (git log)
+- gebaut: `GetReportStatsRequest` hat ein optionales `author_id` (Proto regeneriert); gRPC-Server parst es (ungültig -> InvalidArgument, nie aufgeweitet), Service und Repo-Query filtern danach. `HandleGetReportStats` setzt es über `ownerFilterForScope(w, r, "rapporte:report", "read")` wie Liste und Freigabe-Queue. Ein member bekommt nur die Zahlen seiner eigenen Rapporte, manager/admin weiter die des Tenants; ein `author_id` in der Query wird ignoriert. Beschreibung in `openapi.yaml` ergänzt.
+- gate: build ok | vet ok (auch `-tags=e2e`) | lint ok (0 issues) | test ok (`internal/rapporte`, `internal/server`, `internal/gateway`, DATABASE_URL als kmuhub_app, 0 SKIP) | openapi ok (`swagger-cli validate`, RouteDrift) | migration n.a. | rls-smoke n.a. (keine Tabelle/Policy) | e2e ok (lokal, 122 s, `TestRapporte`)
+- coverage: n.a. (kein Coverage-Ziel; internal/rapporte 82,1 % -> 82,1 %)
+- mutations-probe: vier Proben per `go test -overlay` (Arbeitsbaum nie verändert), jede rot: (1) SQL-Autorprädikat wirkungslos und (2) Service reicht `nil` statt `authorID` durch -> `TestListReports_OwnScopeNarrowsRowsAndTotal` (3 statt 2). (3) gRPC-Server reicht `nil` durch -> `TestRapporteStatsAndExportHandlers/GetReportStats_with_author_id_counts_only_that_author`. (4) Gateway lässt `AuthorId` weg -> `TestRapporteRoutes_StatsFollowTheReadScope/member_at_own_scope`.
+- verify vorgaenger: sauber (Commit `cb3dd6f0`: nur Testdatei `inventar/service_crud_db_test.go`, kein Produktivcode)
+- neue-units: keine
+- desktop-aufrufer: `GET /api/v1/rapporte/stats` -> `api/rapporte-client.ts:154` / `useReportStats` -> `RapportePage.tsx:132,259` -> passt (Antwortform unverändert; die Seite nutzt die Serverzahlen nur ohne own-Scope)
+- offen: `RapportePage.tsx:253-261` umgeht das alte Leck mit `!scopedOwn`; der Workaround ist jetzt überflüssig, aber unschädlich. `TestRapporteMemberFlow` hielt "stats are tenant-wide" als IST fest und prüft jetzt das Gegenteil (Autor 1, zweiter member 0, manager >= 1). `desktop/.../api/types.ts` ist nicht regeneriert (Desktop gesperrt); betroffen ist nur ein Kommentar.

@@ -671,8 +671,10 @@ func (s *Service) DeleteAttachment(ctx context.Context, tenantID, attachmentID u
 
 // GetReportStats returns status-level counts for a tenant.
 // Uses an efficient GROUP BY query instead of fetching all rows.
-func (s *Service) GetReportStats(ctx context.Context, tenantID uuid.UUID) (*ReportStats, error) {
-	counts, err := s.repo.GetReportStatsCounts(ctx, tenantID)
+// A non-nil authorID restricts the counts to that author's own reports, so the
+// numbers match the list a caller scoped to "own" gets.
+func (s *Service) GetReportStats(ctx context.Context, tenantID uuid.UUID, authorID *uuid.UUID) (*ReportStats, error) {
+	counts, err := s.repo.GetReportStatsCounts(ctx, tenantID, authorID)
 	if err != nil {
 		return nil, fmt.Errorf("get report stats: %w", err)
 	}

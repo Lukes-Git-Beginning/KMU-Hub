@@ -2465,7 +2465,7 @@ units:
     service: rapporte
     model: opus
     deps: []
-    status: todo
+    status: done
     target: '`GET /rapporte/stats` zählt bei `rapporte:report:read=own` nur die eigenen Rapporte'
     coverage_start: n.a. (Bugfix)
     scope: >
